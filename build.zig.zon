@@ -5,8 +5,8 @@
     .minimum_zig_version = "0.16.0",
     .dependencies = .{
         .webui = .{
-            .hash = "webui-2.5.0-beta.4-pxqD5SCVRAAXiIiARY9CWyEhzl_sHMmRW8tzspnErwfT",
-            .url = "https://github.com/webui-dev/webui/archive/f1b28eeeecfc2d63bdb4d4857c6f137468c6d6f6.tar.gz",
+            .hash = "webui-2.5.0-beta.4-pxqD5VzuRAB-a4pT7CaiKdZibGlTJMYLfP65TuRjbPJw",
+            .url = "https://github.com/webui-dev/webui/archive/24c7d196edc63f5b777d465063c3d26731f52dea.tar.gz",
         },
     },
     .paths = .{
