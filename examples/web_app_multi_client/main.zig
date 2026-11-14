@@ -19,7 +19,7 @@ fn exit_app(_: *webui.Event) void {
 
 fn save(e: *webui.Event) void {
     // Get input value
-    const privateInput = e.getString();
+    const privateInput = e.getString() catch return;
 
     // free previous memory
     if (private_input_arr[e.client_id]) |val|
@@ -31,7 +31,7 @@ fn save(e: *webui.Event) void {
 
 fn saveAll(e: *webui.Event) void {
     // Get input value
-    const publicInput = e.getString();
+    const publicInput = e.getString() catch return;
 
     // free previous memory
     if (public_input) |val|

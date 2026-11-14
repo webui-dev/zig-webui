@@ -542,7 +542,7 @@ pub extern fn webui_set_proxy(
 /// @return Returns the full URL string
 ///
 /// @example const url: [*:0]const u8 = webui_get_url(my_window);
-pub extern fn webui_get_url(window: usize) callconv(.c) [*:0]const u8;
+pub extern fn webui_get_url(window: usize) callconv(.c) ?[*:0]const u8;
 
 /// @brief Open an URL in the native default web browser.
 ///
@@ -843,7 +843,7 @@ pub extern fn webui_get_float(e: *Event) callconv(.c) f64;
 /// @return Returns argument as string
 ///
 /// @example const my_str: [*:0]const u8 = webui_get_string_at(e, 0);
-pub extern fn webui_get_string_at(e: *Event, index: usize) callconv(.c) [*:0]const u8;
+pub extern fn webui_get_string_at(e: *Event, index: usize) callconv(.c) ?[*:0]const u8;
 
 /// @brief Get the first argument as string.
 ///
@@ -852,7 +852,7 @@ pub extern fn webui_get_string_at(e: *Event, index: usize) callconv(.c) [*:0]con
 /// @return Returns argument as string
 ///
 /// @example const my_str: [*:0]const u8 = webui_get_string(e);
-pub extern fn webui_get_string(e: *Event) callconv(.c) [*:0]const u8;
+pub extern fn webui_get_string(e: *Event) callconv(.c) ?[*:0]const u8;
 
 /// @brief Get an argument as boolean at a specific index.
 ///
@@ -999,7 +999,7 @@ pub extern fn webui_interface_get_string_at(
     window: usize,
     event_number: usize,
     index: usize,
-) callconv(.c) [*:0]const u8;
+) callconv(.c) ?[*:0]const u8;
 
 /// @brief Get an argument as integer at a specific index.
 ///

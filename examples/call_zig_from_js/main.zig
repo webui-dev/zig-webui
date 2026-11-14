@@ -55,8 +55,8 @@ fn my_function_string(e: *webui.Event) void {
     // my_function_string('Hello', 'World`);
 
     // or e.getStringAt(0);
-    const str_1 = e.getString();
-    const str_2 = e.getStringAt(1);
+    const str_1 = e.getString() catch return;
+    const str_2 = e.getStringAt(1) catch return;
 
     // Hello
     std.debug.print("my_function_string 1: {s}\n", .{str_1});
@@ -169,8 +169,8 @@ fn my_function_raw_binary(e: *webui.Event) void {
     // my_function_raw_binary(new Uint8Array([0x41]), new Uint8Array([0x42, 0x43]));
 
     // Or e.getStringAt(0);
-    const raw_1 = e.getString();
-    const raw_2 = e.getRawAt(1);
+    const raw_1 = e.getString() catch return;
+    const raw_2 = e.getRawAt(1) catch return;
 
     // Or e.getSizeAt(0);
     const len_1 = e.getSize() catch return;

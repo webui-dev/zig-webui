@@ -97,7 +97,7 @@ fn moveWindow(e: *webui.Event) void {
 }
 
 fn getMimeType(e: *webui.Event) void {
-    const filename = e.getString();
+    const filename = e.getString() catch return;
     const mime = webui.getMimeType(filename);
     e.returnString(mime);
 }

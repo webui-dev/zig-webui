@@ -185,7 +185,7 @@ fn getLocalIPAddress() ![]const u8 {
 }
 
 fn userLogin(e: *webui.Event) void {
-    const username = e.getString();
+    const username = e.getString() catch return;
     const user_id = @as(u32, @intCast(e.getIntAt(1)));
 
     std.debug.print("User login attempt: {} - {s}\n", .{ user_id, username });
@@ -272,7 +272,7 @@ fn userLogout(e: *webui.Event) void {
 }
 
 fn trackClick(e: *webui.Event) void {
-    const button_name = e.getString();
+    const button_name = e.getString() catch return;
 
     // Get user context from global storage
     const context = getContextsMap().get(e.client_id) orelse {
@@ -311,7 +311,7 @@ fn getUserInfo(e: *webui.Event) void {
 }
 
 fn sendMessage(e: *webui.Event) void {
-    const message = e.getString();
+    const message = e.getString() catch return;
     const target_client = e.getIntAt(1);
 
     // Get sender context from global storage
@@ -401,7 +401,7 @@ fn getOnlineUsers(e: *webui.Event) void {
 }
 
 fn broadcastMessage(e: *webui.Event) void {
-    const message = e.getString();
+    const message = e.getString() catch return;
 
     // Get sender context from global storage
     const context = getContextsMap().get(e.client_id) orelse {
@@ -468,7 +468,7 @@ fn interfaceEventHandler(
     // Get event data using interface methods
     const arg_count = win.interfaceGetSizeAt(event_number, 0);
     if (arg_count > 0) {
-        const first_arg = win.interfaceGetStringAt(event_number, 0);
+        const first_arg = win.interfaceGetStringAt(event_number, 0) catch return;
         std.debug.print("First argument: {s}\n", .{first_arg});
     }
 

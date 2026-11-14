@@ -46,7 +46,7 @@ fn events(e: *webui.Event) void {
         .EVENT_NAVIGATION => {
 
             // get the url string
-            const url = e.getString();
+            const url = e.getString() catch return;
 
             // we use this to get widnow
             var win = e.getWindow();

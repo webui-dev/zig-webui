@@ -132,13 +132,14 @@ test "WebUIError contains expected variants" {
         webui.WebUIError.EncodeError,
         webui.WebUIError.DecodeError,
         webui.WebUIError.UrlError,
+        webui.WebUIError.EventError,
         webui.WebUIError.ProcessError,
         webui.WebUIError.HWNDError,
         webui.WebUIError.PortError,
         webui.WebUIError.ScriptError,
         webui.WebUIError.AllocateFailed,
     };
-    try std.testing.expectEqual(@as(usize, 13), want.len);
+    try std.testing.expectEqual(@as(usize, 14), want.len);
 }
 
 test "tuple.fnParamsToTuple synthesizes correct tuple" {

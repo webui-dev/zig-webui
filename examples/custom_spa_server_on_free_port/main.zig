@@ -85,7 +85,7 @@ fn killPythonWebServer() void {
 // and in turn, calls Javascript.
 fn goto_page(e: *webui.Event) void {
     // JavaScript that invoked this function: gotoPage('some-path');
-    const path = e.getString();
+    const path = e.getString() catch return;
     std.debug.print("JS invoked Zig: Navigating to page: {s}\n", .{path});
     // Now, write a Javascript call to do the navigation:
     var js: [64]u8 = std.mem.zeroes([64]u8);
@@ -121,7 +121,7 @@ fn events(e: *webui.Event) void {
             // However, for the 1st page, we have to handle navigation here:
 
             // get the url string
-            const url = e.getString();
+            const url = e.getString() catch return;
 
             if (std.mem.eql(u8, url, home_url)) {
                 // we use this to get widnow

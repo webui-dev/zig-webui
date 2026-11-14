@@ -83,6 +83,8 @@ pub const WebUIError = error{
     DecodeError,
     /// get url failed
     UrlError,
+    /// get event argument failed(WebUI exited, window or event is gone)
+    EventError,
     /// get process info failed
     ProcessError,
     /// get HWND failed, this is only occur on MS window
@@ -480,7 +482,7 @@ pub fn setProxy(self: webui, proxy_server: [:0]const u8) void {
 
 /// Get the full current URL.
 pub fn getUrl(self: webui) ![:0]const u8 {
-    const ptr = c.webui_get_url(self.window_handle);
+    const ptr = c.webui_get_url(self.window_handle) orelse return WebUIError.UrlError;
     const len = std.mem.len(ptr);
     if (len == 0) return WebUIError.UrlError;
     return ptr[0..len :0];
@@ -792,10 +794,10 @@ pub fn interfaceGetWindowId(self: webui) usize {
     return window_id;
 }
 
-/// Get an argument as string at a specific index
-pub fn interfaceGetStringAt(self: webui, event_number: usize, index: usize) [:0]const u8 {
-    const ptr = c.webui_interface_get_string_at(self.window_handle, event_number, index);
-    // TODO: Error handling here.
+/// Get an argument as string at a specific index.
+/// Returns `EventError` when WebUI has exited or the window or event is gone.
+pub fn interfaceGetStringAt(self: webui, event_number: usize, index: usize) WebUIError![:0]const u8 {
+    const ptr = c.webui_interface_get_string_at(self.window_handle, event_number, index) orelse return WebUIError.EventError;
     const len = std.mem.len(ptr);
     return ptr[0..len :0];
 }
@@ -977,7 +979,8 @@ pub fn binding(self: webui, element: [:0]const u8, comptime callback: anytype) !
                             if (pointer.size == .slice and pointer.child == u8 and ptrIsConst(pointer)) {
                                 if (pointer.sentinel()) |sentinel| {
                                     if (sentinel == 0) {
-                                        const str_ptr = e.getStringAt(i - index);
+                                        // An invalid event has nothing to deliver, skip the callback
+                                        const str_ptr = e.getStringAt(i - index) catch return;
                                         param_tup[i] = str_ptr;
                                     }
                                 }
@@ -987,7 +990,7 @@ pub fn binding(self: webui, element: [:0]const u8, comptime callback: anytype) !
                                 index += 1;
                                 // Handle raw byte pointers
                             } else if (pointer.size == .many and pointer.child == u8 and ptrIsConst(pointer) and pointer.sentinel() == null) {
-                                const raw_ptr = e.getRawAt(i - index);
+                                const raw_ptr = e.getRawAt(i - index) catch return;
                                 param_tup[i] = raw_ptr;
                             } else {
                                 const err_msg = std.fmt.comptimePrint(
@@ -1343,41 +1346,43 @@ pub const Event = extern struct {
         return c.webui_get_float(e);
     }
 
-    /// Get an argument as string at a specific index
-    pub fn getStringAt(e: *Event, index: usize) [:0]const u8 {
-        const ptr = c.webui_get_string_at(e, index);
+    /// Get an argument as string at a specific index.
+    /// Returns `EventError` when WebUI has exited or the event is no longer valid.
+    pub fn getStringAt(e: *Event, index: usize) WebUIError![:0]const u8 {
+        const ptr = c.webui_get_string_at(e, index) orelse return WebUIError.EventError;
         const len = std.mem.len(ptr);
         return ptr[0..len :0];
     }
 
-    /// Get the first argument as string
-    pub fn getString(e: *Event) [:0]const u8 {
-        const ptr = c.webui_get_string(e);
-        const len = std.mem.len(ptr);
-        return ptr[0..len :0];
+    /// Get the first argument as string.
+    /// Returns `EventError` when WebUI has exited or the event is no longer valid.
+    pub fn getString(e: *Event) WebUIError![:0]const u8 {
+        return e.getStringAt(0);
     }
-    // Get the first argument raw buffer
-    pub fn getRawAt(e: *Event, index: usize) [*]const u8 {
-        const ptr = c.webui_get_string_at(e, index);
+
+    /// Get an argument raw buffer at a specific index.
+    /// Returns `EventError` when WebUI has exited or the event is no longer valid.
+    pub fn getRawAt(e: *Event, index: usize) WebUIError![*]const u8 {
+        const ptr = c.webui_get_string_at(e, index) orelse return WebUIError.EventError;
         return @ptrCast(ptr);
     }
 
     /// Get an argument as a raw byte slice at a specific index.
     pub fn getRawSliceAt(e: *Event, index: usize) ![]const u8 {
         const size = try e.getSizeAt(index);
-        return e.getRawAt(index)[0..size];
+        return (try e.getRawAt(index))[0..size];
     }
 
-    // Get the first argument raw buffer
-    pub fn getRaw(e: *Event) [*]const u8 {
-        const ptr = c.webui_get_string(e);
-        return @ptrCast(ptr);
+    /// Get the first argument raw buffer.
+    /// Returns `EventError` when WebUI has exited or the event is no longer valid.
+    pub fn getRaw(e: *Event) WebUIError![*]const u8 {
+        return e.getRawAt(0);
     }
 
     /// Get the first argument as a raw byte slice.
     pub fn getRawSlice(e: *Event) ![]const u8 {
         const size = try e.getSize();
-        return e.getRaw()[0..size];
+        return (try e.getRaw())[0..size];
     }
 
     /// Get an argument as boolean at a specific index

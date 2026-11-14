@@ -66,7 +66,7 @@ fn events(e: *webui.Event) void {
             std.debug.print("Click. \n", .{});
         },
         .EVENT_NAVIGATION => {
-            const url = e.getString();
+            const url = e.getString() catch return;
             const win = e.getWindow();
 
             std.debug.print("start to navigate to {s}\n", .{url});
