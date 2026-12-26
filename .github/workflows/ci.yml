@@ -55,4 +55,4 @@ jobs:
       - name: Setup Zig
         uses: mlugg/setup-zig@v2
       - name: Verify formatting
-        run: zig fmt .
+        run: zig fmt --check src examples tests build.zig build.zig.zon
