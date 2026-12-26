@@ -4,7 +4,7 @@ const webui = @import("webui");
 
 pub fn main() !void {
     // Create new windows
-    var nwin = webui.newWindow();
+    var nwin = try webui.newWindow();
 
     // Bind all events
     _ = try nwin.bind("", events);

@@ -4,7 +4,7 @@ const builtin = @import("builtin");
 const compat = @import("compat");
 
 pub fn main() !void {
-    const window = webui.newWindow();
+    const window = try webui.newWindow();
 
     // Set window properties before showing
     window.setSize(1024, 768);

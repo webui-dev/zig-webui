@@ -167,7 +167,7 @@ test "tuple.fnParamsToTuple synthesizes correct tuple" {
 // =============================================================================
 
 test "newWindow then destroy roundtrip" {
-    const win = webui.newWindow();
+    const win = try webui.newWindow();
     defer win.destroy();
     // window_handle is a positive id assigned by the C layer.
     try std.testing.expect(win.window_handle > 0);
@@ -197,7 +197,7 @@ fn typedCallback(
 
 test "binding accepts every supported callback parameter type" {
     // Instantiates the comptime type-reflection path used to decode arguments.
-    const win = webui.newWindow();
+    const win = try webui.newWindow();
     defer win.destroy();
     try std.testing.expect(try win.binding("typedCallback", typedCallback) > 0);
 }
@@ -288,4 +288,28 @@ test "browserExist for NoBrowser returns false" {
 test "clean is callable" {
     // No assertion: just make sure the symbol is wired up and doesn't crash.
     webui.clean();
+}
+
+test "memcpy copies into a large enough buffer and rejects a too-small one" {
+    var big: [8]u8 = @splat(0);
+    try webui.memcpy(&big, "abcd");
+    try std.testing.expectEqualStrings("abcd", big[0..4]);
+
+    var small: [2]u8 = @splat(0);
+    try std.testing.expectError(webui.WebUIError.GenericError, webui.memcpy(&small, "abcd"));
+    // Nothing is written when the copy is refused.
+    try std.testing.expectEqualSlices(u8, &.{ 0, 0 }, &small);
+}
+
+test "returnValue accepts string literals and [:0]const u8" {
+    // Only the type check matters here; returnValue needs a live event, so
+    // verify the comptime acceptance rule through the exported helper.
+    try std.testing.expect(webui.coercesToZString(@TypeOf("literal")));
+    try std.testing.expect(webui.coercesToZString([:0]const u8));
+    try std.testing.expect(webui.coercesToZString([:0]u8));
+    try std.testing.expect(!webui.coercesToZString([]const u8));
+    try std.testing.expect(!webui.coercesToZString([*:0]const u8));
+    try std.testing.expect(!webui.coercesToZString(*const [3]u8));
+    try std.testing.expect(!webui.coercesToZString(*u8));
+    try std.testing.expect(!webui.coercesToZString(u8));
 }
