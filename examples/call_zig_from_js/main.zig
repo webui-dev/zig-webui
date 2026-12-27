@@ -7,7 +7,7 @@ const html = @embedFile("index.html");
 
 pub fn main() !void {
     // Create a new WebUI window object
-    var nwin = webui.newWindow();
+    var nwin = try webui.newWindow();
 
     // Use binding function instead of standard bind function
     // binding is an advanced API that automatically handles parameter type conversion and function signature adaptation

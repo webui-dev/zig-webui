@@ -11,7 +11,7 @@ var home_url: [:0]u8 = undefined;
 
 pub fn main() !void {
     // Create new window
-    var nwin = webui.newWindow();
+    var nwin = try webui.newWindow();
 
     // Bind all events
     _ = try nwin.bind("", events);

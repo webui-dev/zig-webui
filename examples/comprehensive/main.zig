@@ -58,7 +58,7 @@ pub fn main() !void {
     webui.setTimeout(0); // No timeout
 
     // Create main window
-    var main_window = webui.newWindow();
+    var main_window = try webui.newWindow();
 
     // Configure window
     main_window.setSize(1200, 800);

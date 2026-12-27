@@ -181,7 +181,7 @@ pub fn main() !void {
     webui.setConfig(.use_cookies, true);
 
     // Create new window
-    var win = webui.newWindow();
+    var win = try webui.newWindow();
 
     // Bind HTML with a Zig functions
     _ = try win.bind("save", save);

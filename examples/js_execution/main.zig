@@ -10,7 +10,7 @@ var allocator = std.heap.smp_allocator;
 
 pub fn main() !void {
     // Create window
-    var nwin = webui.newWindow();
+    var nwin = try webui.newWindow();
 
     // Set runtime for JavaScript execution
     nwin.setRuntime(.NodeJS);

@@ -69,7 +69,7 @@ pub fn main() !void {
     // This allows other devices on the same network to connect
 
     // Create window
-    var nwin = webui.newWindow();
+    var nwin = try webui.newWindow();
 
     // Allow public network access (other devices can connect)
     nwin.setPublic(true);

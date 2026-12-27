@@ -54,5 +54,10 @@ jobs:
     steps:
       - name: Setup Zig
         uses: mlugg/setup-zig@v2
+        with:
+          # Pinned to the minimum supported version: newer `zig fmt` rewrites
+          # builtins (e.g. @enumFromInt) that 0.16 does not have.
+          version: 0.16.0
+      - uses: actions/checkout@v4
       - name: Verify formatting
-        run: zig fmt .
+        run: zig fmt --check src examples tests build.zig build.zig.zon

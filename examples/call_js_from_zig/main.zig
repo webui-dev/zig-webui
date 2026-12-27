@@ -5,7 +5,7 @@ const html = @embedFile("index.html");
 
 pub fn main() !void {
     // Create a window
-    var nwin = webui.newWindow();
+    var nwin = try webui.newWindow();
 
     // Bind HTML elements with Zig functions
     _ = try nwin.bind("my_function_count", my_function_count);

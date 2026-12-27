@@ -12,8 +12,8 @@ pub fn main() !void {
     webui.setConfig(.multi_client, false); // 单客户端模式更安全
 
     // Create multiple windows
-    var main_window = webui.newWindow();
-    var second_window = webui.newWindow();
+    var main_window = try webui.newWindow();
+    var second_window = try webui.newWindow();
 
     // Configure main window
     main_window.setSize(800, 600);
@@ -102,7 +102,10 @@ fn openSecondWindow(e: *webui.Event) void {
             second_win = null;
         }
 
-        second_win = webui.newWindow();
+        second_win = webui.newWindow() catch {
+            e.returnString("Failed to create second window");
+            return;
+        };
         if (second_win) |*win| {
             // 重新绑定第二个窗口的关闭函数
             _ = win.binding("close_second", closeSecondWindow) catch {

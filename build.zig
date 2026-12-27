@@ -230,7 +230,8 @@ pub fn build(b: *Build) !void {
 
     if (!isStatic) b.installArtifact(webui.artifact("webui"));
 
-    const compat_module = b.addModule("compat", .{ .root_source_file = b.path(b.pathJoin(&.{ "examples", "compat.zig" })) });
+    // Not exported: only used by the examples.
+    const compat_module = b.createModule(.{ .root_source_file = b.path(b.pathJoin(&.{ "examples", "compat.zig" })) });
 
     buildExamples(b, .{
         .optimize = optimize,
@@ -296,7 +297,7 @@ fn createObject(
 ) *Compile {
     return b.addObject(.{
         .name = name,
-        .root_module = b.addModule(name, .{
+        .root_module = b.createModule(.{
             .root_source_file = root_source,
             .target = target,
             .optimize = optimize,
@@ -314,7 +315,7 @@ fn createExecutable(
 ) *Compile {
     return b.addExecutable(.{
         .name = name,
-        .root_module = b.addModule(name, .{
+        .root_module = b.createModule(.{
             .root_source_file = root_source,
             .target = target,
             .optimize = optimize,

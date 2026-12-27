@@ -23,7 +23,7 @@ fn close_win(e: *webui.Event) void {
 
 pub fn main() !void {
     // create a new window
-    var nwin = webui.newWindow();
+    var nwin = try webui.newWindow();
 
     _ = try nwin.bind("minimize", minimize);
     _ = try nwin.bind("maximize", maximize);

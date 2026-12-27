@@ -115,8 +115,10 @@ pub fn getLastError() WebUIErrorInfo {
 window_handle: usize,
 
 /// Creating a new WebUI window object.
-pub fn newWindow() webui {
+/// Returns `CreateWindowError` when WebUI could not create the window.
+pub fn newWindow() !webui {
     const window_handle = c.webui_new_window();
+    if (window_handle == 0) return WebUIError.CreateWindowError;
 
     return .{
         .window_handle = window_handle,
@@ -129,6 +131,7 @@ pub fn newWindowWithId(id: usize) !webui {
         return WebUIError.CreateWindowError;
     }
     const window_handle = c.webui_new_window_id(id);
+    if (window_handle == 0) return WebUIError.CreateWindowError;
 
     return .{
         .window_handle = window_handle,
@@ -432,7 +435,10 @@ pub fn malloc(size: usize) ![]u8 {
 
 /// Copy raw data
 /// In general, you should not use this function
-pub fn memcpy(dst: []u8, src: []const u8) void {
+/// Returns `error.GenericError` instead of writing out of bounds when `dst` is
+/// smaller than `src`.
+pub fn memcpy(dst: []u8, src: []const u8) WebUIError!void {
+    if (dst.len < src.len) return WebUIError.GenericError;
     c.webui_memcpy(@ptrCast(dst.ptr), @ptrCast(@constCast(src.ptr)), src.len);
 }
 
@@ -966,7 +972,10 @@ pub fn binding(self: webui, element: [:0]const u8, comptime callback: anytype) !
                         // Convert integer values with appropriate casting
                         .int => {
                             const res = e.getIntAt(i - index);
-                            param_tup[i] = @intCast(res);
+                            // A value the callback's integer type cannot hold
+                            // (e.g. JS sends 300 for a `u8`) must not crash the
+                            // process: skip the callback, like an invalid string.
+                            param_tup[i] = std.math.cast(tt, res) orelse return;
                         },
                         // Convert floating point values
                         .float => {
@@ -978,11 +987,15 @@ pub fn binding(self: webui, element: [:0]const u8, comptime callback: anytype) !
                             // Handle null-terminated string slices
                             if (pointer.size == .slice and pointer.child == u8 and ptrIsConst(pointer)) {
                                 if (pointer.sentinel()) |sentinel| {
-                                    if (sentinel == 0) {
-                                        // An invalid event has nothing to deliver, skip the callback
-                                        const str_ptr = e.getStringAt(i - index) catch return;
-                                        param_tup[i] = str_ptr;
+                                    if (sentinel != 0) {
+                                        @compileError("only [:0]const u8 is supported for string slices");
                                     }
+                                    // An invalid event has nothing to deliver, skip the callback
+                                    const str_ptr = e.getStringAt(i - index) catch return;
+                                    param_tup[i] = str_ptr;
+                                } else {
+                                    // Without this branch the parameter was left `undefined`.
+                                    @compileError("[]const u8 parameters are not supported; use [:0]const u8, or [*]const u8 together with Event.getSizeAt");
                                 }
                                 // Handle Event pointers
                             } else if (pointer.size == .one and pointer.child == Event) {
@@ -1044,6 +1057,28 @@ inline fn fnIsVarArgs(comptime info: std.builtin.Type.Fn) bool {
 
 inline fn ptrIsConst(comptime info: std.builtin.Type.Pointer) bool {
     return if (@hasField(std.builtin.Type.Pointer, "attrs")) info.attrs.@"const" else info.is_const;
+}
+
+/// True for `[:0]const u8`-compatible pointers: 0-terminated byte slices and
+/// pointers to 0-terminated byte arrays (string literals are `*const [N:0]u8`).
+pub fn coercesToZString(comptime T: type) bool {
+    const info = @typeInfo(T);
+    if (info != .pointer) return false;
+    const pointer = info.pointer;
+    switch (pointer.size) {
+        .slice => {
+            if (pointer.child != u8) return false;
+            const sentinel = pointer.sentinel() orelse return false;
+            return sentinel == 0;
+        },
+        .one => {
+            const child = @typeInfo(pointer.child);
+            if (child != .array or child.array.child != u8) return false;
+            const sentinel = child.array.sentinel() orelse return false;
+            return sentinel == 0;
+        },
+        else => return false,
+    }
 }
 
 /// `std.fmt.bufPrintZ` was removed in Zig 0.17, and its replacement
@@ -1288,16 +1323,13 @@ pub const Event = extern struct {
         const type_info = @typeInfo(T);
 
         switch (type_info) {
-            .pointer => |pointer| {
-                // pointer must be u8 slice
-                if (pointer.child == u8 or pointer.size == .slice) {
-                    // sentinel element must be 0
-                    const sentinel = pointer.sentinel();
-                    if (sentinel != null and sentinel.? == 0) {
-                        return e.returnString(val);
-                    }
+            .pointer => {
+                // Accept anything that coerces to `[:0]const u8`, which includes
+                // slices with a 0 sentinel and string literals (`*const [N:0]u8`).
+                if (comptime coercesToZString(T)) {
+                    return e.returnString(val);
                 }
-                const err_msg = std.fmt.comptimePrint("val's type ({}), only support [:0]const u8 for Pointer!", .{T});
+                const err_msg = std.fmt.comptimePrint("val's type ({}), only support [:0]const u8 or string literals for Pointer!", .{T});
                 @compileError(err_msg);
             },
             .int => |int| {
@@ -1397,16 +1429,14 @@ pub const Event = extern struct {
 
     /// Get the size in bytes of an argument at a specific index
     pub fn getSizeAt(e: *Event, index: usize) !usize {
-        const size = c.webui_get_size_at(e, index);
-        if (size == 0) return WebUIError.GenericError;
-        return size;
+        // 0 is a valid size (an empty string argument); only a missing argument is an error.
+        if (index >= c.webui_get_count(e)) return WebUIError.GenericError;
+        return c.webui_get_size_at(e, index);
     }
 
     /// Get size in bytes of the first argument
     pub fn getSize(e: *Event) !usize {
-        const size = c.webui_get_size(e);
-        if (size == 0) return WebUIError.GenericError;
-        return size;
+        return e.getSizeAt(0);
     }
 
     /// Get user data that is set using `SetContext()`.
